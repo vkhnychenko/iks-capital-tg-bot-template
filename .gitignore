@@ -1,6 +1,7 @@
 # Project
 .idea/
 .vscode/
+.gigaide/
 .code-workspace
 data/*
 
