@@ -24,6 +24,7 @@ class AdminUser(Base, TimestampMixin):
     name: Mapped[str | None] = mapped_column()
     username: Mapped[str] = mapped_column()
     password: Mapped[str]
+    is_super_admin: Mapped[bool] = mapped_column(default=False, server_default="false")
     is_blocked: Mapped[bool] = mapped_column(default=False, server_default="false")
 
     def __str__(self) -> str:
