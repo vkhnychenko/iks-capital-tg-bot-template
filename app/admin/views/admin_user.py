@@ -1,6 +1,6 @@
 import secrets
 import logging
-from typing import Any
+from typing import Any, Dict
 
 import bcrypt
 from starlette.requests import Request
@@ -72,6 +72,14 @@ class AdminView(ModelView):
         if name == "reset_password":
             return self._is_super_admin(request)
         return await super().is_row_action_allowed(request, name)
+
+    async def before_edit(
+            self, request: Request, data: Dict[str, Any], obj: Any
+    ) -> None:
+        from sqlalchemy import func
+        obj.updated_at = func.now()
+        await super().before_edit(request, data, obj)
+
 
 
     async def create(self, request:Request, data: dict) -> Any:
