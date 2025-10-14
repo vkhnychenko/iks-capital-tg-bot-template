@@ -1,5 +1,8 @@
 import secrets
 import logging
+
+from starlette.authentication import requires
+from starlette.exceptions import HTTPException
 from typing import Any, Dict
 
 import bcrypt
@@ -12,6 +15,7 @@ from starlette_admin import (
     row_action,
 )
 from starlette_admin.contrib.sqla import ModelView
+from starlette_admin.exceptions import FormValidationError
 
 from app.models.sql import AdminUser
 from app.models.sql.mixins.timestamp import NowFunc
@@ -34,12 +38,14 @@ class AdminView(ModelView):
         StringField(
             name="name",
             label="Name",
+            required=True,
             minlength=2,
-            maxlength=50,
+            maxlength=100,
         ),
         StringField(
             name="username",
             label="Username",
+            required=True,
             exclude_from_edit=True,
             minlength=2,
             maxlength=50,
@@ -76,23 +82,27 @@ class AdminView(ModelView):
     async def before_edit(
             self, request: Request, data: Dict[str, Any], obj: Any
     ) -> None:
-        from sqlalchemy import func
-        obj.updated_at = func.now()
-        await super().before_edit(request, data, obj)
-
-
+        try:
+            from sqlalchemy import func
+            obj.updated_at = func.now()
+            await super().before_edit(request, data, obj)
+        except:
+            raise HTTPException(status_code=403, detail="Unexpected data given")
 
     async def create(self, request:Request, data: dict) -> Any:
-        generated_password = await self._generate_password()
-        admin_user = AdminUser(
-            name=data["name"],
-            username=data["username"],
-            password=generated_password
-        )
-        request.state.session.add(admin_user)
-        await request.state.session.commit()
+        try:
+            generated_password = await self._generate_password()
+            admin_user = AdminUser(
+                name=data["name"],
+                username=data["username"],
+                password=generated_password
+            )
+            request.state.session.add(admin_user)
+            await request.state.session.commit()
 
-        await self.after_create(request, admin_user)
+            await self.after_create(request, admin_user)
+        except:
+            raise HTTPException(status_code=403, detail="Unexpected data given")
 
         return show_password_response(admin_user.password, self.identity)
 

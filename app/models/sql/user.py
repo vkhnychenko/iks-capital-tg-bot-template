@@ -4,6 +4,7 @@ import bcrypt
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, validates
 from starlette.requests import Request
+from starlette_admin.exceptions import FormValidationError
 
 from app.models.dto.user import AdminUserDto, UserDto
 from app.utils.custom_types import Int64
@@ -42,10 +43,10 @@ class AdminUser(Base, TimestampMixin):
     @validates("username")
     def validate_username(self, key: str, username: str) -> str:
         """
-        Валидация username - минимум 5 символов.
+        Валидация username - минимум 2 символов.
         """
-        if len(username) < 5:
-            raise ValueError("Username must be at least 5 characters long")
+        if len(username) < 2:
+            raise FormValidationError({"message:":"Username must be at least 2 characters long"})
         return username
 
     @validates("password")
@@ -54,7 +55,7 @@ class AdminUser(Base, TimestampMixin):
         Валидация и хеширование пароля перед сохранением в базу данных.
         """
         if len(password) < 8:
-            raise ValueError("Password must be at least 8 characters long")
+            raise FormValidationError({"message:":"Password must be at least 8 characters long"})
         # Hash the password using bcrypt
         hashed_password = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         return hashed_password
