@@ -64,6 +64,15 @@ class AdminView(ModelView):
     async def _generate_password(length: int = 8) -> str:
         return secrets.token_urlsafe(length)
 
+    @staticmethod
+    def _is_super_admin(request: Request) -> bool:
+        return request.session["is_super_admin"]
+
+    async def is_row_action_allowed(self, request: Request, name: str) -> bool:
+        if name == "reset_password":
+            return self._is_super_admin(request)
+        return await super().is_row_action_allowed(request, name)
+
 
     async def create(self, request:Request, data: dict) -> Any:
         generated_password = await self._generate_password()
@@ -101,7 +110,10 @@ class AdminView(ModelView):
         return show_password_response(new_password, self.identity)
 
     def can_create(self, request: Request) -> bool:
-        return True
+        return self._is_super_admin(request)
+
+    def can_edit(self, request: Request) -> bool:
+        return self._is_super_admin(request)
 
     def can_delete(self, request: Request) -> bool:
-        return True
+        return self._is_super_admin(request)

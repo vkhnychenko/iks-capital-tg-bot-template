@@ -21,6 +21,10 @@ class AdminUsersRepository(BaseRepository):
         stmt = select(AdminUser).where(AdminUser.username == username)
         return await self.session.scalar(stmt)
 
+    async def get_by_id(self, userid: int) -> Optional[AdminUser]:
+        stmt = select(AdminUser).where(AdminUser.user_id == userid)
+        return await self.session.scalar(stmt)
+
     async def update(self, username: str, **data: Any) -> Optional[AdminUser]:
         return await self._update(
             model=AdminUser,

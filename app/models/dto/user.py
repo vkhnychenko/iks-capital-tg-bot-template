@@ -11,6 +11,7 @@ class AdminUserDto(ActiveRecordModel):
     name: str
     username: str
     password_hash: str = Field(..., alias="password")
+    is_super_admin: bool = False
     is_blocked: bool = False
 
     def check_password(self, password: str) -> bool:
