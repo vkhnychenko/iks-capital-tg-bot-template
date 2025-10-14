@@ -1,6 +1,6 @@
 import secrets
 import logging
-from typing import Any, List
+from typing import Any
 
 import bcrypt
 from starlette.requests import Request
@@ -14,6 +14,7 @@ from starlette_admin import (
 from starlette_admin.contrib.sqla import ModelView
 
 from app.models.sql import AdminUser
+from app.models.sql.mixins.timestamp import NowFunc
 from app.services.postgres.repositories.user import AdminUsersRepository
 from app.utils.response_templates import show_password_response
 
@@ -73,8 +74,10 @@ class AdminView(ModelView):
         )
         request.state.session.add(admin_user)
         await request.state.session.commit()
-        return AdminUser
 
+        await self.after_create(request, admin_user)
+
+        return show_password_response(admin_user.password, self.identity)
 
     @row_action(
         name="reset_password",
@@ -90,8 +93,10 @@ class AdminView(ModelView):
         hashed_password = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         admin_user = await self.find_by_pk(request, pk)
 
-        repo = AdminUsersRepository(request.state.session)
-        await repo.update_by_id(admin_user.user_id, password=hashed_password)
+        repo = AdminUsersRepository(session=request.state.session)
+        await repo.update_by_id(admin_user.user_id,
+                                password=hashed_password,
+                                updated_at=NowFunc)
 
         return show_password_response(new_password, self.identity)
 
