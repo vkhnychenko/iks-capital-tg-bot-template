@@ -9,6 +9,14 @@ from .base import BaseRepository
 
 
 class AdminUsersRepository(BaseRepository):
+    async def update_by_id(self, user_id: int, **data: Any) -> Optional[AdminUser]:
+        return await self._update(
+            model=AdminUser,
+            conditions=[AdminUser.user_id == user_id],
+            load_result=True,
+            **data,
+        )
+
     async def get_by_username(self, username: str) -> Optional[AdminUser]:
         stmt = select(AdminUser).where(AdminUser.username == username)
         return await self.session.scalar(stmt)
