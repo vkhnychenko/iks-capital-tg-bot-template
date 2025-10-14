@@ -47,13 +47,14 @@ async def main() -> None:
         try:
             await session.execute(
                 text(
-                    "INSERT INTO users.admin (name, username, password) "
-                    "VALUES (:name, :username, :password)"
+                    "INSERT INTO users.admin (name, username, password, is_super_admin) "
+                    "VALUES (:name, :username, :password, :is_super_admin)"
                 ),
                 {
                     "name": name,
                     "username": username,
                     "password": hashed_password,
+                    "is_super_admin": True,
                 },
             )
             await session.commit()

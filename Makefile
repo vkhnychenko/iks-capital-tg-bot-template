@@ -78,5 +78,5 @@ name: ## Get top-level package name
 	@echo $(package_dir)
 
 .PHONY: create-admin
-create-admin: ## Create admin user
-	@PYTHONPATH=$(project_dir) uv run python scripts/create_admin_user.py
+create-admin: ## Create super admin user
+	@PYTHONPATH=$(project_dir) uv run python scripts/create_super_admin_user.py
