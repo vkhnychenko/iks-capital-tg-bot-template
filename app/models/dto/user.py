@@ -8,8 +8,8 @@ from app.models.base import ActiveRecordModel
 
 class AdminUserDto(ActiveRecordModel):
     user_id: int
-    name: str
-    username: str
+    name: str = Field(min_length=2, max_length=100)
+    username: str = Field(min_length=2, max_length=50)
     password_hash: str = Field(..., alias="password")
     is_super_admin: bool = False
     is_blocked: bool = False
