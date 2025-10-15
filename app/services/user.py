@@ -19,11 +19,12 @@ class AdminUserService(BaseService):
             return None
         return obj.dto()
 
-    async def create_admin(self, name: str, username: str, password: str) -> AdminUserDto:
+    async def create_admin(self, name: str, username: str, password: str, **kwargs) -> AdminUserDto:
         admin_user = AdminUser(
             name=name,
             username=username,
             password=password,
+            **kwargs
         )
         self.session.add(admin_user)
         await self.session.flush()

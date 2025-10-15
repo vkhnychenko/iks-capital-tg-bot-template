@@ -87,9 +87,12 @@ class AdminView(ModelView):
             admin_user = await admin_service.create_admin(
                 name=data["name"],
                 username=data["username"],
-                password=generated_password
-            )
+                password=generated_password,
+                is_blocked=data.get("is_blocked", False),
+                is_super_admin=data.get("is_super_admin", False)
 
+            )
+        #Todo: переделать create - модальное окно и ошибка в Save and continue editing
             await self.after_create(request, admin_user)
         except:
             raise HTTPException(status_code=403, detail="Unexpected data given")
