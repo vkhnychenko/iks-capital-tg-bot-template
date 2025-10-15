@@ -1,11 +1,8 @@
-import secrets
 import logging
 
-from starlette.authentication import requires
 from starlette.exceptions import HTTPException
 from typing import Any, Dict
 
-import bcrypt
 from starlette.requests import Request
 from starlette_admin import (
     BooleanField,
@@ -15,11 +12,8 @@ from starlette_admin import (
     row_action,
 )
 from starlette_admin.contrib.sqla import ModelView
-from starlette_admin.exceptions import FormValidationError
 
-from app.models.sql import AdminUser
-from app.models.sql.mixins.timestamp import NowFunc
-from app.services.postgres.repositories.user import AdminUsersRepository
+from app.utils.password import generate_password
 from app.utils.response_templates import show_password_response
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -67,10 +61,6 @@ class AdminView(ModelView):
     ]
 
     @staticmethod
-    async def _generate_password(length: int = 8) -> str:
-        return secrets.token_urlsafe(length)
-
-    @staticmethod
     def _is_super_admin(request: Request) -> bool:
         return request.session["is_super_admin"]
 
@@ -91,20 +81,20 @@ class AdminView(ModelView):
 
     async def create(self, request:Request, data: dict) -> Any:
         try:
-            generated_password = await self._generate_password()
-            admin_user = AdminUser(
+            admin_service = request.state.admin_user_service
+            generated_password = generate_password()
+
+            admin_user = await admin_service.create_admin(
                 name=data["name"],
                 username=data["username"],
                 password=generated_password
             )
-            request.state.session.add(admin_user)
-            await request.state.session.commit()
 
             await self.after_create(request, admin_user)
         except:
             raise HTTPException(status_code=403, detail="Unexpected data given")
 
-        return show_password_response(admin_user.password, self.identity)
+        return show_password_response(generated_password, self.identity)
 
     @row_action(
         name="reset_password",
@@ -116,16 +106,15 @@ class AdminView(ModelView):
         submit_btn_class="btn-danger",
     )
     async def reset_admin_password(self, request: Request, pk: Any):
-        new_password = await self._generate_password()
-        hashed_password = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-        admin_user = await self.find_by_pk(request, pk)
+        try:
+            admin_service = request.state.admin_user_service
+            new_password = await admin_service.reset_password(int(pk))
 
-        repo = AdminUsersRepository(session=request.state.session)
-        await repo.update_by_id(admin_user.user_id,
-                                password=hashed_password,
-                                updated_at=NowFunc)
+            return show_password_response(new_password, self.identity)
 
-        return show_password_response(new_password, self.identity)
+        except Exception:
+            logger.exception(f"Failed to reset password for admin {pk}")
+            raise HTTPException(status_code=403, detail="Failed to reset password ")
 
     def can_create(self, request: Request) -> bool:
         return self._is_super_admin(request)

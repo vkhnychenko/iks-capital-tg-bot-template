@@ -1,12 +1,15 @@
+import secrets
 from typing import Any, Optional
 
 import bcrypt
 from aiogram.types import User as AiogramUser
 
 from app.models.dto import AdminUserDto, UserDto
-from app.models.sql import User
+from app.models.sql import User, AdminUser
 
 from .base import BaseService
+from ..models.sql.mixins.timestamp import NowFunc
+from ..utils.password import generate_password
 
 
 class AdminUserService(BaseService):
@@ -15,6 +18,34 @@ class AdminUserService(BaseService):
         if obj is None:
             return None
         return obj.dto()
+
+    async def create_admin(self, name: str, username: str, password: str) -> AdminUserDto:
+        admin_user = AdminUser(
+            name=name,
+            username=username,
+            password=password,
+        )
+        self.session.add(admin_user)
+        await self.session.flush()
+        return admin_user.dto()
+
+    async def reset_password(self, user_id: int) -> str:
+        try:
+            new_password = generate_password()
+            admin_user = await self.repository.admin_users.get_by_id(user_id)
+
+            admin_user.password = new_password
+            admin_user.updated_at = NowFunc
+
+            if not admin_user:
+                raise ValueError(f"Admin user with ID {user_id} not found")
+
+            self.logger.info(f"Password reset successfully for admin ID: {user_id}")
+            return new_password
+
+        except Exception as e:
+             self.logger.exception(f"Failed to reset password for admin {user_id}: {e}")
+             raise
 
     async def update_password(self, username: str, new_password: str) -> bool:
         """Обновляет пароль админа по username."""

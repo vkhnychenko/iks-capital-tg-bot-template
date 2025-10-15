@@ -85,7 +85,7 @@ def setup_admin(app: FastAPI, config: AppConfig) -> FastAPI:
 
     # Add views
     admin.add_view(UserView(User, icon="fa fa-users"))
-    admin.add_view(AdminView(AdminUser, icon="fa fa-users"))
+    admin.add_view(AdminView(AdminUser, icon="fa fa-user-shield"))
 
     admin.mount_to(app)
     return app
