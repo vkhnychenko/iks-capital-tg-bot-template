@@ -41,12 +41,16 @@ class UserView(ModelView):
         EnumField(
             name="language",
             label="Language",
-            choices=["ru", "en"]
+            choices=["ru", "en"],
+            required=True,
         ),
     ]
 
     def can_create(self, request: Request) -> bool:
-        return False
+        return True
+
+    def can_edit(self, request: Request) -> bool:
+        return True
 
     def can_delete(self, request: Request) -> bool:
-        return False
+        return True
