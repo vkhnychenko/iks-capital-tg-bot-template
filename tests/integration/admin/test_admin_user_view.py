@@ -1,17 +1,23 @@
 """
-Тест для работы с администраторами.
-Тесты редактирования администратора
+
+
 
 Тесты безопасности
 """
-
+import bcrypt
 import pytest
 from  pydantic_core import ValidationError
+from sqlalchemy.orm.loading import instances
 from starlette_admin.exceptions import FormValidationError
 from sqlalchemy.exc import StatementError
 
+from app.models.sql import AdminUser
 from app.services.user import AdminUserService
 from contextlib import nullcontext as does_not_raise
+
+from tests.integration.admin.conftest import admin_user_service
+from tests.integration.conftest import user_service
+
 
 class TestAdminUserService:
 
@@ -45,7 +51,7 @@ class TestAdminUserService:
     ("Test Admin", "testadmin", "testpassword123", False, 10, pytest.raises(StatementError)),
     ]
     )
-    async def test_create_admin_user(self,
+    async def test_create_admin(self,
                                      admin_user_service: AdminUserService,
                                      name: str,
                                      username: str,
@@ -69,4 +75,43 @@ class TestAdminUserService:
             assert user.password_hash != password
             assert user.is_blocked == is_blocked
             assert user.is_super_admin == is_super_admin
+
+    @pytest.mark.asyncio
+    @pytest.mark.edit
+    async def test_edit_admin(self, create_test_admin, repository, admin_user_service, user_service):
+        """Тесты редактирования полей"""
+        test_admin = await create_test_admin(
+            name="Test name",
+            username="test_username",
+            password="qwertyui",
+            is_blocked=False,
+            is_super_admin=False,
+        )
+        await repository.session.commit()
+
+        test_admin.name = "new test name"
+        test_admin.is_blocked = True
+        test_admin.is_super_admin = True
+
+        await repository.session.commit()
+
+
+        updated_admin = await repository.session.get(AdminUser, test_admin.user_id)
+
+        assert updated_admin.name == "new test name"
+        assert updated_admin.is_blocked is True
+        assert updated_admin.is_super_admin is True
+
+
+    @pytest.mark.asyncio
+    @pytest.mark.edit
+    async def test_update_password_admin(self,test_admin_user, repository, admin_user_service):
+       """ Тест обновления пароля администратора"""
+
+       new_password = await admin_user_service.reset_password(test_admin_user.user_id)
+       is_valid = bcrypt.checkpw(new_password.encode("utf-8"), test_admin_user.password.encode("utf-8"))
+
+       assert isinstance(new_password, str)
+       assert is_valid is True
+
 
