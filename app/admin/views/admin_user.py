@@ -76,9 +76,7 @@ class AdminView(ModelView):
         except Exception:
             raise HTTPException(status_code=403, detail="Unexpected data given")
 
-    async def before_create(
-            self, request: Request, data: Dict[str, Any], obj: Any
-    ) -> None:
+    async def before_create(self, request: Request, data: Dict[str, Any], obj: Any) -> None:
         try:
             generated_password = generate_password()
             obj.password = generated_password
@@ -97,7 +95,6 @@ class AdminView(ModelView):
 
         except Exception as e:
             logger.exception(f"Error in after_create: {e}")
-
 
     @row_action(
         name="reset_password",
