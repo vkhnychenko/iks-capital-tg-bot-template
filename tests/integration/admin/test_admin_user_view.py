@@ -1,13 +1,6 @@
-"""
-
-
-
-Тесты безопасности
-"""
 import bcrypt
 import pytest
 from  pydantic_core import ValidationError
-from sqlalchemy.orm.loading import instances
 from starlette_admin.exceptions import FormValidationError
 from sqlalchemy.exc import StatementError
 
@@ -15,7 +8,7 @@ from app.models.sql import AdminUser
 from app.services.user import AdminUserService
 from contextlib import nullcontext as does_not_raise
 
-from tests.integration.admin.conftest import admin_user_service
+from tests.integration.admin.conftest import admin_user_service, create_test_admin
 from tests.integration.conftest import user_service
 
 
@@ -113,5 +106,39 @@ class TestAdminUserService:
 
        assert isinstance(new_password, str)
        assert is_valid is True
+
+
+    @pytest.mark.asyncio
+    @pytest.mark.edit
+    async def test_is_super_admin_user(self, mock_request, mock_super_admin_request, create_test_admin, admin_view):
+        """Проверка прав доступа"""
+
+        admin = await create_test_admin(
+            name="Test Admin",
+            username="testadmin",
+            password="testpassword123",
+            is_blocked=False,
+            is_super_admin=False
+        )
+        super_admin = await create_test_admin(
+            name="Test Admin",
+            username="testadmin",
+            password="testpassword123",
+            is_blocked=False,
+            is_super_admin=True
+        )
+
+        admin_can_create = admin_view.can_create(mock_request)
+        super_admin_can_create = admin_view.can_create(mock_super_admin_request)
+
+        admin_can_edit = admin_view.can_edit(mock_request)
+        super_admin_can_edit = admin_view.can_edit(mock_super_admin_request)
+
+        assert admin_can_create is False
+        assert super_admin_can_create is True
+
+        assert admin_can_edit is False
+        assert super_admin_can_edit is True
+
 
 

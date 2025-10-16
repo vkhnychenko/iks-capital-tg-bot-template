@@ -15,10 +15,17 @@ async def admin_view():
     return AdminView(model=AdminUser)
 
 @pytest_asyncio.fixture
-async def mock_request(self):
+async def mock_request(test_admin_user):
     request = MagicMock(spec=Request)
-    request.session = {"is_super_admin": True}
-    request.state.admin_user_service = MagicMock()
+    request.session = test_admin_user.dto().model_dump()
+    request.state.admin_user_service = admin_user_service
+    return request
+
+@pytest_asyncio.fixture
+async def mock_super_admin_request(test_super_admin_user):
+    request = MagicMock(spec=Request)
+    request.session = test_super_admin_user.dto().model_dump()
+    request.state.admin_user_service = admin_user_service
     return request
 
 
@@ -64,4 +71,12 @@ async def test_admin_user(create_test_admin) -> AdminUser:
         is_super_admin=False,
     )
 
-
+@pytest_asyncio.fixture
+async def test_super_admin_user(create_test_admin) -> AdminUser:
+    return await create_test_admin(
+        name="Test Admin",
+        username="testadmin",
+        password="testpassword123",
+        is_blocked=False,
+        is_super_admin=True,
+    )
