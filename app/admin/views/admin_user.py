@@ -76,24 +76,28 @@ class AdminView(ModelView):
         except Exception:
             raise HTTPException(status_code=403, detail="Unexpected data given")
 
-    async def create(self, request: Request, data: dict) -> Any:
+    async def before_create(
+            self, request: Request, data: Dict[str, Any], obj: Any
+    ) -> None:
         try:
-            admin_service = request.state.admin_user_service
             generated_password = generate_password()
+            obj.password = generated_password
+            request.state.generated_password = generated_password
 
-            admin_user = await admin_service.create_admin(
-                name=data["name"],
-                username=data["username"],
-                password=generated_password,
-                is_blocked=data.get("is_blocked", False),
-                is_super_admin=data.get("is_super_admin", False),
-            )
-            # Todo: переделать create - модальное окно и ошибка в Save and continue editing
-            await self.after_create(request, admin_user)
-        except Exception:
-            raise HTTPException(status_code=403, detail="Unexpected data given")
+        except Exception as e:
+            logger.exception(f"Failed to prepare data: {e}")
+            raise HTTPException(status_code=403, detail="Failed to prepare data")
 
-        return show_password_response(generated_password, self.identity)
+    async def after_create(self, request: Request, obj: Any) -> None:
+        try:
+            generated_password = request.state.generated_password
+            if generated_password:
+                show_password_response(generated_password, self.identity)
+                logger.info(f"Admin {obj.username} created with password: {generated_password}")
+
+        except Exception as e:
+            logger.exception(f"Error in after_create: {e}")
+
 
     @row_action(
         name="reset_password",
