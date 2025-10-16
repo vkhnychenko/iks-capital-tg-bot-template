@@ -134,13 +134,10 @@ class TestAdminUserService:
             is_blocked=False,
             is_super_admin=False,
         )
-        await repository.session.commit()
 
         test_admin.name = "new test name"
         test_admin.is_blocked = True
         test_admin.is_super_admin = True
-
-        await repository.session.commit()
 
         updated_admin = await repository.session.get(AdminUser, test_admin.user_id)
 
