@@ -9,5 +9,5 @@ def show_password_response(password: str, identity: str) -> Response:
                         window.location.href = '/admin/{identity}/list';
                     </script>
                     """,
-        media_type="text/html"
+        media_type="text/html",
     )

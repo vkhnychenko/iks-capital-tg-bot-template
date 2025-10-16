@@ -1,14 +1,14 @@
 import logging
-
-from starlette.exceptions import HTTPException
 from typing import Any, Dict
 
+from sqlalchemy import func
+from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette_admin import (
     BooleanField,
+    DateField,
     IntegerField,
     StringField,
-    DateField,
     row_action,
 )
 from starlette_admin.contrib.sqla import ModelView
@@ -69,17 +69,14 @@ class AdminView(ModelView):
             return self._is_super_admin(request)
         return await super().is_row_action_allowed(request, name)
 
-    async def before_edit(
-            self, request: Request, data: Dict[str, Any], obj: Any
-    ) -> None:
+    async def before_edit(self, request: Request, data: Dict[str, Any], obj: Any) -> None:
         try:
-            from sqlalchemy import func
             obj.updated_at = func.now()
             await super().before_edit(request, data, obj)
-        except:
+        except Exception:
             raise HTTPException(status_code=403, detail="Unexpected data given")
 
-    async def create(self, request:Request, data: dict) -> Any:
+    async def create(self, request: Request, data: dict) -> Any:
         try:
             admin_service = request.state.admin_user_service
             generated_password = generate_password()
@@ -89,12 +86,11 @@ class AdminView(ModelView):
                 username=data["username"],
                 password=generated_password,
                 is_blocked=data.get("is_blocked", False),
-                is_super_admin=data.get("is_super_admin", False)
-
+                is_super_admin=data.get("is_super_admin", False),
             )
-        #Todo: переделать create - модальное окно и ошибка в Save and continue editing
+            # Todo: переделать create - модальное окно и ошибка в Save and continue editing
             await self.after_create(request, admin_user)
-        except:
+        except Exception:
             raise HTTPException(status_code=403, detail="Unexpected data given")
 
         return show_password_response(generated_password, self.identity)
@@ -102,7 +98,7 @@ class AdminView(ModelView):
     @row_action(
         name="reset_password",
         text="Reset password",
-        custom_response = True,
+        custom_response=True,
         confirmation="Are you sure you want to reset the password?",
         icon_class="fa-solid fa-key",
         submit_btn_text="Yes, reset",

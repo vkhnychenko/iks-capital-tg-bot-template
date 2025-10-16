@@ -45,7 +45,7 @@ class CustomAuthProvider(AuthProvider):
             {
                 "username": user.username,
                 "user_id": user.user_id,
-                "is_super_admin": user.is_super_admin
+                "is_super_admin": user.is_super_admin,
             },
         )
         logger.info(f"User user_id: {user.user_id}, username: {user.username} logged in")
@@ -64,9 +64,7 @@ class CustomAuthProvider(AuthProvider):
             if user.is_blocked:
                 return False
 
-            request.session.update({
-                "is_super_admin": user.is_super_admin
-            })
+            request.session.update({"is_super_admin": user.is_super_admin})
             request.state.user = user
             return True
         except Exception:

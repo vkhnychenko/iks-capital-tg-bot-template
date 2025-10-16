@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock
-from starlette.requests import Request
 
 import pytest_asyncio
+from starlette.requests import Request
 
 from app.admin.views import AdminView
 from app.models.config import AppConfig
@@ -14,12 +14,14 @@ from app.services.user import AdminUserService
 async def admin_view():
     return AdminView(model=AdminUser)
 
+
 @pytest_asyncio.fixture
 async def mock_request(test_admin_user):
     request = MagicMock(spec=Request)
     request.session = test_admin_user.dto().model_dump()
     request.state.admin_user_service = admin_user_service
     return request
+
 
 @pytest_asyncio.fixture
 async def mock_super_admin_request(test_super_admin_user):
@@ -31,15 +33,15 @@ async def mock_super_admin_request(test_super_admin_user):
 
 @pytest_asyncio.fixture
 async def admin_user_service(
-        repository: Repository,
-        app_config: AppConfig,
+    repository: Repository,
+    app_config: AppConfig,
 ) -> AdminUserService:
     """Создаёт экземпляр AdminUserService"""
     return AdminUserService(repository=repository, config=app_config)
 
+
 @pytest_asyncio.fixture
 async def create_test_admin(repository: Repository):
-
     async def _impl(
         name: str = "Test Admin",
         username: str = "testadmin",
@@ -61,6 +63,7 @@ async def create_test_admin(repository: Repository):
 
     return _impl
 
+
 @pytest_asyncio.fixture
 async def test_admin_user(create_test_admin) -> AdminUser:
     return await create_test_admin(
@@ -70,6 +73,7 @@ async def test_admin_user(create_test_admin) -> AdminUser:
         is_blocked=False,
         is_super_admin=False,
     )
+
 
 @pytest_asyncio.fixture
 async def test_super_admin_user(create_test_admin) -> AdminUser:

@@ -15,5 +15,5 @@ class MiddlewareConfig(EnvSettings, env_prefix="MIDDLEWARE_"):
     # Session settings
     session_secret_key: SecretStr
     session_max_age: int = 3 * 24 * 60 * 60  # 3 days in second
-    session_https_only: bool = False #TODO: Вернуть True для прода
+    session_https_only: bool = False  # TODO: Вернуть True для прода
     session_cookie_name: str = "session"

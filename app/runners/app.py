@@ -15,7 +15,7 @@ from app.factory.admin import setup_admin
 from app.factory.telegram import setup_fastapi
 from app.runners.lifespan import emit_aiogram_shutdown
 from app.runners.polling import polling_lifespan, polling_startup
-from app.runners.webhook import webhook_shutdown, webhook_startup, webhook_lifespan
+from app.runners.webhook import webhook_lifespan, webhook_shutdown, webhook_startup
 
 if TYPE_CHECKING:
     from app.models.config import AppConfig

@@ -10,9 +10,9 @@ from starlette_admin.contrib.sqla import Admin
 
 from app.admin.auth import CustomAuthProvider
 from app.admin.middlewares import DBSessionMiddleware
-from app.admin.views import UserView, AdminView
+from app.admin.views import AdminView, UserView
 from app.models.config import AppConfig
-from app.models.sql import User, AdminUser
+from app.models.sql import AdminUser, User
 
 
 class CustomAdmin(Admin):

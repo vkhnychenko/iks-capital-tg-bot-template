@@ -46,7 +46,7 @@ class AdminUser(Base, TimestampMixin):
         Валидация username - минимум 2 символов.
         """
         if len(username) < 2:
-            raise FormValidationError({"message:":"Username must be at least 2 characters long"})
+            raise FormValidationError({"message:": "Username must be at least 2 characters long"})
         return username
 
     @validates("password")
@@ -55,7 +55,7 @@ class AdminUser(Base, TimestampMixin):
         Валидация и хеширование пароля перед сохранением в базу данных.
         """
         if len(password) < 8:
-            raise FormValidationError({"message:":"Password must be at least 8 characters long"})
+            raise FormValidationError({"message:": "Password must be at least 8 characters long"})
         # Hash the password using bcrypt
         hashed_password = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         return hashed_password

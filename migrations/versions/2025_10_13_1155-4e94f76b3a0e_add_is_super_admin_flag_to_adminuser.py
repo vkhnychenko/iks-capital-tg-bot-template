@@ -21,15 +21,10 @@ depends_on: Optional[Sequence[str]] = None
 def upgrade() -> None:
     op.add_column(
         "admin",
-        sa.Column("is_super_admin",
-                  sa.Boolean(),
-                  server_default="false",
-                  nullable=False),
-        schema="users"
+        sa.Column("is_super_admin", sa.Boolean(), server_default="false", nullable=False),
+        schema="users",
     )
 
 
 def downgrade() -> None:
-    op.drop_column("admin",
-                   "is_super_admin",
-                   schema="users")
+    op.drop_column("admin", "is_super_admin", schema="users")
