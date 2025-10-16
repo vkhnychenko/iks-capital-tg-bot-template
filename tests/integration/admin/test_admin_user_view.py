@@ -1,6 +1,7 @@
 """
+Тест для работы с администраторами.
 Тесты редактирования администратора
-Тесты валидации полей
+
 Тесты безопасности
 """
 
@@ -13,27 +14,35 @@ from app.services.user import AdminUserService
 from contextlib import nullcontext as does_not_raise
 
 class TestAdminUserService:
-    """Тесты для работы с администраторами."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "name, username, password, is_blocked, is_super_admin, expected",
 
+    #succeeded
     [("Test Admin", "testadmin", "testpassword123", False, False, does_not_raise()),
     ("Test Admin", "testadmin", "testpassword123", True, False, does_not_raise()),
     ("Test Admin", "testadmin", "testpassword123", False, True, does_not_raise()),
-    ("", "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),#пустая name строка
-    ("t", "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),#один символ в name строке
-    ("Test Admin", "", "testpassword123", False, False, pytest.raises(FormValidationError)),#пустая username строка
+
+    #name validation
+    ("", "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),
+    ("t", "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),
+    ("T"*101, "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),
+
+     #username validation
+    ("Test Admin", "", "testpassword123", False, False, pytest.raises(FormValidationError)),
     ("Test Admin", "t", "testpassword123", False, False, pytest.raises(FormValidationError)),
-    #один символ в username строке
-    ("Test Admin", "testadmin", "", False, False, pytest.raises(FormValidationError)),#пустая password строка
+    ("Test Admin", "t"*51, "testpassword123", False, False, pytest.raises(ValidationError)),
+
+     #password validation
+    ("Test Admin", "testadmin", "", False, False, pytest.raises(FormValidationError)),
+    ("Test Admin", "testadmin", "a", False, False, pytest.raises(FormValidationError)),
+
+    #wrong boolean types
     ("Test Admin", "testadmin", "testpassword123", "False", False, pytest.raises(StatementError)),
-    #str is_blocked строка
     ("Test Admin", "testadmin", "testpassword123", False, "False", pytest.raises(StatementError)),
-    #str is_super_admin строка
-    ("T"*101, "testadmin", "testpassword123", False, False, pytest.raises(ValidationError)),#name строка > 100
-    ("Test Admin", "t"*51, "testpassword123", False, False, pytest.raises(ValidationError)),#username строка > 50
+    ("Test Admin", "testadmin", "testpassword123", 10, False, pytest.raises(StatementError)),
+    ("Test Admin", "testadmin", "testpassword123", False, 10, pytest.raises(StatementError)),
     ]
     )
     async def test_create_admin_user(self,
@@ -44,7 +53,7 @@ class TestAdminUserService:
                                      is_blocked: bool,
                                      is_super_admin: bool,
                                      expected):
-        """Тест для создания администратора"""
+        """Тесты валидации полей"""
         with expected:
             user = await admin_user_service.create_admin(name=name,
                                                   username=username,
@@ -52,7 +61,6 @@ class TestAdminUserService:
                                                   is_blocked=is_blocked,
                                                   is_super_admin=is_super_admin
                                                   )
-            await admin_user_service.edit
 
             assert user is not None
             assert user.name == name
